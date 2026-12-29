@@ -1,0 +1,26 @@
+Fairy
+
+Copyright of the game's material
+--------------------------------
+Zenless Zone Zero, its characters (Fairy, Jinni, Youkai, Ghost and everyone else
+named in the app), names, logos, artwork and sounds belong to HoYoverse
+(COGNOSPHERE PTE. LTD. and its affiliates). That includes the pictures in
+assets/fairy/ cut from or drawn after the game's art, and the sounds in
+resources/audio/sounds/eridu/, resources/audio/sounds/fairy/ and
+scripts/sounds/zenless/.
+
+The MIT license in LICENSE does not cover any of it, and nothing here gives you
+permission to use it.
+
+Fairy is a free fan project. HoYoverse did not make, sponsor or approve it, and
+it may not be sold. Rights holders who want something removed can open an issue
+at https://github.com/harumasa/fairy/issues, and it will be taken out.
+
+The code
+--------
+Fairy is built on Hex 3.9.1 (https://github.com/anomalyco/hex), by Anomaly and
+its contributors, under the MIT license in LICENSE. Hex's makers have nothing to
+do with Fairy. Other components are listed in THIRD_PARTY_NOTICES.md.
+
+The typeface is Gabarito, under the SIL Open Font License in
+assets/fairy/Gabarito-OFL.txt.

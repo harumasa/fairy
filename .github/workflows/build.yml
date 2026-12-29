@@ -1,0 +1,216 @@
+name: Build
+
+# Builds Fairy for Linux and Windows, x64 and ARM64, on GitHub's free runners.
+# A tag v<version> also puts the files in a draft release, which
+# `scripts/release.sh` signs, completes with the Mac app and publishes. Run by
+# hand, it only builds. Adapted from Hex's build-desktop.yml.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  HEX_BUILD_CHANNEL: stable
+
+jobs:
+  # Both architectures build natively in a Debian 12 container
+  # (scripts/build-linux-release.sh), so the executable and packages need only
+  # glibc 2.36 (Debian 12, Ubuntu 23.04, Fedora 37, and newer; issue #1026).
+  # ARM64 decodes on the GPU through Vulkan like x64 (Mesa's drivers on ARM
+  # boards and Asahi), falling back to the CPU without a Vulkan device.
+  linux-x64:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HEX_LINUX_ARCH: x86_64
+      HEX_LINUX_LABEL: x64
+    steps: &linux-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - name: Read the version
+        run: echo "HEX_VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          HEX_RELEASE_DIST: ${{ runner.temp }}/dist
+          CARGO_BUILD_JOBS: 4
+          OPENSSL_NO_VENDOR: 1
+          CC: clang
+          CXX: clang++
+        run: |
+          scripts/build-linux-release.sh
+      - name: Check the glibc floor
+        shell: bash
+        run: |
+          bash .github/release/check-glibc-floor.sh "$RUNNER_TEMP/dist/fairy-$HEX_VERSION-linux-$HEX_LINUX_LABEL" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Start it on Debian 12, the oldest it supports
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/dist:/dist:ro" -e HEX_VERSION -e HEX_LINUX_LABEL debian:12 sh -euc '
+            apt-get update -qq
+            apt-get install -y -qq curl libasound2 libgcc-s1 libssl3 libstdc++6 libvulkan1 libwayland-client0 libx11-6 libxcb1 libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 > /dev/null
+            fairy="/dist/fairy-$HEX_VERSION-linux-$HEX_LINUX_LABEL"
+            test "$("$fairy" --version | awk "NF { value=\$NF } END { print value }")" = "$HEX_VERSION"
+            "$fairy" history > /dev/null
+            status=0; "$fairy" status > /dev/null 2>&1 || status=$?
+            test "$status" = 3'
+      - name: Check the x86_64 CPU floor
+        if: env.HEX_LINUX_ARCH == 'x86_64'
+        run: |
+          mapfile -t ggml < <(find target/release/build -path '*transcribe-cpp-sys*/out/lib*' -name 'libggml*.a' -type f)
+          [ "${#ggml[@]}" -gt 0 ] || { echo "::error::no ggml archives under target/release/build" >&2; exit 1; }
+          bash .github/release/check-x86-baseline.sh "$RUNNER_TEMP/dist/fairy-$HEX_VERSION-linux-$HEX_LINUX_LABEL" \
+            "${ggml[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-${{ env.HEX_LINUX_LABEL }}
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  linux-arm64:
+    name: Linux aarch64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      HEX_LINUX_ARCH: aarch64
+      HEX_LINUX_LABEL: arm64
+    steps: *linux-steps
+
+  windows-x64:
+    name: Windows x86_64
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      HEX_WINDOWS_ARCH: x86_64
+      HEX_WINDOWS_LABEL: x64
+      DUMPBIN_HOST: Hostx64\\x64
+    steps: &windows-steps
+      # In a subdirectory: the Vulkan SDK installs into the workspace, and a
+      # release build needs a clean tree.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: ${{ env.HEX_WINDOWS_ARCH }}-pc-windows-msvc
+      - name: Read the version
+        shell: bash
+        run: echo "HEX_VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' source/Cargo.toml | head -1)" >> "$GITHUB_ENV"
+      - name: Install the Vulkan SDK
+        if: env.HEX_WINDOWS_ARCH == 'x86_64'
+        uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff # v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: Install SPIRV-Headers for the Vulkan backend
+        if: env.HEX_WINDOWS_ARCH == 'x86_64'
+        shell: pwsh
+        run: |
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
+          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
+      - name: Configure clang-cl for ARM64
+        if: env.HEX_WINDOWS_ARCH == 'aarch64'
+        shell: pwsh
+        run: |
+          @(
+            "CMAKE_C_COMPILER=clang-cl",
+            "CMAKE_CXX_COMPILER=clang-cl",
+            "CMAKE_C_COMPILER_TARGET=aarch64-pc-windows-msvc",
+            "CMAKE_CXX_COMPILER_TARGET=aarch64-pc-windows-msvc",
+            "CL=/EHsc"
+          ) | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build
+        shell: bash
+        run: |
+          # Git Bash would rewrite CL=/EHsc into a path that clang-cl reads as
+          # a second source file.
+          export MSYS2_ENV_CONV_EXCL=CL
+          export HEX_RELEASE_DIST="$(cygpath -u "$RUNNER_TEMP")/dist"
+          source/scripts/build-windows.sh
+      - name: Check the x86_64 CPU floor
+        if: env.HEX_WINDOWS_ARCH == 'x86_64'
+        shell: bash
+        run: |
+          mapfile -t ggml < <(find source/target/x86_64-pc-windows-msvc/release/build -path '*transcribe-cpp-sys*/out/lib*' -name 'ggml*.lib' -type f)
+          [ "${#ggml[@]}" -gt 0 ] || { echo "::error::no ggml archives under source/target/x86_64-pc-windows-msvc/release/build" >&2; exit 1; }
+          OBJDUMP="$(cygpath -u "$PROGRAMFILES")/LLVM/bin/llvm-objdump.exe" \
+            bash source/.github/release/check-x86-baseline.sh \
+            "$(cygpath -u "$RUNNER_TEMP")/dist/fairy-$HEX_VERSION-windows-$HEX_WINDOWS_LABEL.exe" \
+            "${ggml[@]}"
+      - name: Check the executables need no Visual C++ Redistributable or Vulkan loader, fairy.exe is a GUI program and fairy.com a console one
+        shell: pwsh
+        run: |
+          $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match $env:DUMPBIN_HOST } | Select-Object -First 1
+          if (-not $dumpbin) { throw "dumpbin.exe was not found" }
+          $imports = & $dumpbin.FullName /dependents "$env:RUNNER_TEMP/dist/fairy-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe"
+          $imports
+          $redist = $imports | Select-String -Pattern 'VCRUNTIME|MSVCP|vcomp'
+          if ($redist) { throw "fairy.exe imports Visual C++ runtime DLLs: $redist" }
+          # The Vulkan loader comes with the graphics driver: imported at load
+          # time, a missing or Vulkan 1.0 one stops Fairy before main (#1240).
+          $static = ($imports -join "`n") -split 'delay load dependencies' | Select-Object -First 1
+          if ($static -match 'vulkan-1\.dll') { throw "fairy.exe imports vulkan-1.dll at load time instead of delay-loading it" }
+          # A GUI program, so opening Fairy shows no console window (#850).
+          $headers = & $dumpbin.FullName /headers "$env:RUNNER_TEMP/dist/fairy-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe"
+          if (-not ($headers | Select-String -SimpleMatch 'subsystem (Windows GUI)')) { throw "fairy.exe is not a Windows GUI program" }
+          # fairy.com, its console entry point, is a console program that shells wait for.
+          $console = "$env:RUNNER_TEMP/dist/fairy-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.com"
+          $consoleImports = & $dumpbin.FullName /dependents $console
+          if ($consoleImports | Select-String -Pattern 'VCRUNTIME|MSVCP|vcomp') { throw "fairy.com imports Visual C++ runtime DLLs" }
+          $consoleHeaders = & $dumpbin.FullName /headers $console
+          if (-not ($consoleHeaders | Select-String -SimpleMatch 'subsystem (Windows CUI)')) { throw "fairy.com is not a console program" }
+      - name: Wrap them in Setup.exe, then install, update and uninstall it
+        shell: pwsh
+        run: |
+          $base = "$env:RUNNER_TEMP/dist/fairy-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL"
+          source/scripts/build-windows-installer.ps1 -Executable "$base.exe" -Console "$base.com" `
+            -Version $env:HEX_VERSION -Arch $env:HEX_WINDOWS_ARCH -OutDir "$env:RUNNER_TEMP/dist"
+          source/scripts/test-windows-installer.ps1 `
+            -Installer "$env:RUNNER_TEMP/dist/fairy-setup-$env:HEX_VERSION-windows-$env:HEX_WINDOWS_LABEL.exe" `
+            -Executable "$base.exe" -Console "$base.com" -Version $env:HEX_VERSION
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-${{ env.HEX_WINDOWS_LABEL }}
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-arm64:
+    name: Windows aarch64
+    runs-on: windows-11-arm
+    timeout-minutes: 120
+    env:
+      HEX_WINDOWS_ARCH: aarch64
+      HEX_WINDOWS_LABEL: arm64
+      DUMPBIN_HOST: Hostarm64\\arm64
+    steps: *windows-steps
+
+  draft:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: [linux-x64, linux-arm64, windows-x64, windows-arm64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "Fairy ${GITHUB_REF_NAME#v}" --notes ""

@@ -24,7 +24,16 @@ if [ "$dry" != --dry-run ]; then
   gh release download "$tag" --repo "$repo" --dir "$dist"
 fi
 
-app=$(FAIRY_RELEASE=1 scripts/build-fairy.sh)
+# Built in a shared folder with this account's paths taken out: otherwise the
+# published app would hold the Mac's user name in thousands of file names.
+build=/Users/Shared/fairy-build
+[ -d "$build/.git" ] || git clone -q "$root" "$build"
+git -C "$build" fetch -q "$root" HEAD
+git -C "$build" checkout -q --detach FETCH_HEAD
+map="-ffile-prefix-map=$HOME=/build"
+app=$(RUSTFLAGS="--remap-path-prefix=$HOME=/build" CFLAGS="$map" CXXFLAGS="$map" \
+  OBJCFLAGS="$map" OBJCXXFLAGS="$map" FAIRY_RELEASE=1 "$build/scripts/build-fairy.sh")
+if grep -rqF "$HOME" "$app"; then echo "The app still holds $HOME." >&2; exit 1; fi
 mac="$dist/fairy-$version-macos-arm64.zip"
 rm -f "$mac"
 ditto -c -k --keepParent "$app" "$mac"

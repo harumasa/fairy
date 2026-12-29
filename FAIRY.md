@@ -71,10 +71,11 @@ in a password manager: without them, installed copies can never be updated again
 ## Take over a new Hex
 
     git fetch upstream --tags
-    git switch hex-history          # only on the maintainer's Mac: Hex's history and Fairy's first commits
-    git merge -s ours main -m "Fairy as released" --allow-unrelated-histories && git checkout main -- . && git commit --amend --no-edit
+    git switch hex-history            # only on the maintainer's Mac: it holds Hex's commits
+    git restore --source main --staged --worktree . && git commit -m "Fairy as released"
     git merge v<version>
-    git switch main && git checkout hex-history -- . && git commit
+    git switch main
+    git restore --source hex-history --staged --worktree . && git commit
 
 `main` starts fresh at Fairy 1.0.0 and never contains Hex's commits: never push `hex-history`.
 

@@ -127,7 +127,20 @@ type News = (
 );
 
 /// Fairy's own releases, newest first. English only, like the Commands page.
-const RELEASES: [(&str, &str, &[News]); 2] = [
+const RELEASES: [(&str, &str, &[News]); 3] = [
+    (
+        "1-0-2",
+        "Fairy 1.0.2",
+        &[(
+            &icons::GAMEPAD,
+            "discord-eyes",
+            "Her eye moves on Discord",
+            "She looks around and blinks on your profile, in your theme's colors, and Jinni, Youkai \
+             and Ghost go by their own names.",
+            "General",
+            Goes::To(Pane::General),
+        )],
+    ),
     (
         "1-0-1",
         "Fairy 1.0.1",

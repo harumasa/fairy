@@ -127,46 +127,71 @@ type News = (
 );
 
 /// Fairy's own releases, newest first. English only, like the Commands page.
-const RELEASES: [(&str, &str, &[News]); 1] = [(
-    "1-0-0",
-    "Fairy 1.0",
-    &[
-        (
-            &icons::TERMINAL,
-            "commands",
-            "She does what you say",
-            "Open and close apps, search the web, play music, take a note. Hold the same key you \
+const RELEASES: [(&str, &str, &[News]); 2] = [
+    (
+        "1-0-1",
+        "Fairy 1.0.1",
+        &[
+            (
+                &icons::GAMEPAD,
+                "discord",
+                "Using Fairy, on Discord",
+                "Your profile shows her while she is open, in the theme you chose. Never what you say. \
+             Turn it off with Show on Discord, under Application.",
+                "General",
+                Goes::To(Pane::General),
+            ),
+            (
+                &icons::HALF,
+                "ghost",
+                "Ghost, as she really looks",
+                "Her theme and her eye are redrawn from her official picture.",
+                "Themes",
+                Goes::To(Pane::General),
+            ),
+        ],
+    ),
+    (
+        "1-0-0",
+        "Fairy 1.0",
+        &[
+            (
+                &icons::TERMINAL,
+                "commands",
+                "She does what you say",
+                "Open and close apps, search the web, play music, take a note. Hold the same key you \
              dictate with.",
-            "Commands",
-            Goes::To(Pane::Commands),
-        ),
-        (
-            &icons::PEN,
-            "phrases",
-            "Teach her your own words",
-            "If she gets a command wrong, tell her what you say and what she should do.",
-            "Your phrases",
-            Goes::To(Pane::Commands),
-        ),
-        (
-            &icons::SPARKLES,
-            "keys",
-            "Four AIs, eight themes",
-            "Fairy, Jinni, Youkai and Ghost each have their own colors and their own eye, and it \
+                "Commands",
+                Goes::To(Pane::Commands),
+            ),
+            (
+                &icons::PEN,
+                "phrases",
+                "Teach her your own words",
+                "If she gets a command wrong, tell her what you say and what she should do.",
+                "Your phrases",
+                Goes::To(Pane::Commands),
+            ),
+            (
+                &icons::SPARKLES,
+                "keys",
+                "Four AIs, eight themes",
+                "Fairy, Jinni, Youkai and Ghost each have their own colors and their own eye, and it \
              follows your pointer.",
-            "Themes",
-            Goes::To(Pane::General),
-        ),
-        (
-            &icons::GLOBE,
-            "platforms",
-            "Mac, Windows and Linux",
-            "New versions install themselves and are ready the next time she starts.",
-            "Releases",
-            Goes::Web(concat!(crate::fairy::home!(), "/releases")),
-        ),
-    ],
-)];
+                "Themes",
+                Goes::To(Pane::General),
+            ),
+            (
+                &icons::GLOBE,
+                "platforms",
+                "Mac, Windows and Linux",
+                "New versions install themselves and are ready the next time she starts.",
+                "Releases",
+                Goes::Web(concat!(crate::fairy::home!(), "/releases")),
+            ),
+        ],
+    ),
+];
 
 const CREDITS: [News; 2] = [
     (

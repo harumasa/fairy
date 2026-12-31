@@ -441,7 +441,7 @@ const FACES: [Face; 4] = [
             include_bytes!("../../../assets/fairy/ghost-iris.png"),
             include_bytes!("../../../assets/fairy/ghost-screen.png"),
         ],
-        ground: 0x6b1024,
+        ground: 0x4a0a26,
     },
 ];
 

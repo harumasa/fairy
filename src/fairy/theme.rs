@@ -87,8 +87,8 @@ impl Theme {
             Self::Jinni => (275.0, 0.007, 0.004, 0.05, 0x666b78, 0xeceef4),
             // Youkai's own eye.
             Self::Youkai => (350.0, 0.055, 0.032, 0.045, 0xb0296f, 0xff9ac9),
-            // Indigo and silver hair, red eyes.
-            Self::Ghost => (290.0, 0.045, 0.026, 0.03, 0xc8142f, 0xd9d2f7),
+            // Her plum screens, close to black, and the red of her mark.
+            Self::Ghost => (338.0, 0.034, 0.018, 0.008, 0xd5153f, 0xff5c80),
             Self::NewEridu => (0.0, 0.0, 0.0, 0.0, BLUE, 0xfccc00),
             Self::SixthStreet => (52.0, 0.03, 0.032, 0.03, 0xb9470b, 0xffb63d),
             Self::LuminaSquare => (215.0, 0.038, 0.026, 0.035, 0x0b7684, 0xffa3b8),

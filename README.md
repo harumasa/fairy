@@ -122,6 +122,10 @@ release.
 
 ## <img src="docs/fairy/icon-ask.svg" width="30" height="30" align="top" alt=""> Questions
 
+**Why does my Discord say "Using Fairy"?** While she is open, Fairy tells the Discord app on your
+computer so, along with her theme. It never includes what you say. Turn it off with **Show on
+Discord** on the General page.
+
 **Does it work offline?** Yes. After the first model download, speech recognition runs on your
 computer and your voice is never uploaded. Fairy goes online to look for updates, and for
 things you ask for, such as a web search.

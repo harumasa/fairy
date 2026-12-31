@@ -3,6 +3,7 @@
 
 mod brain;
 mod commands;
+pub mod discord;
 mod hands;
 mod name;
 mod theme;

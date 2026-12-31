@@ -453,6 +453,13 @@ fn themes(c: &mut Catalog) {
         .keywords("colors look fairy blue jinni storyteller youkai ghost keys new eridu sixth street lumina waifei");
     c.add(p, "accent", theme, shown("Accent color"))
         .keywords("highlight violet pink orange green teal blue");
+    c.add(
+        p,
+        "discord-activity",
+        Some(tr("Application")),
+        shown("Show on Discord"),
+    )
+    .keywords("activity rich presence status profile playing");
 }
 
 /// Fairy's own page.

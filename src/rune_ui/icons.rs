@@ -212,6 +212,17 @@ line_icon!(
     ]
 );
 line_icon!(
+    GAMEPAD,
+    "fairy-row-gamepad",
+    [
+        "M7 6h10a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5c-2 0-2.500-2-4-2h-2c-1.500 0-2 2-4 2a5 5 0 0 1-5-5v-2a5 5 0 0 1 5-5z",
+        "M6 11h4",
+        "M8 9v4",
+        "M15 12h.01",
+        "M18 10h.01",
+    ]
+);
+line_icon!(
     GLOBE,
     "hex-row-globe",
     [

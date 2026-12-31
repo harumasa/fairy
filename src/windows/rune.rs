@@ -205,6 +205,7 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     };
     name_ui_thread();
     crate::labs::log_launch();
+    crate::fairy::discord::start();
     shutdown.store(false, Ordering::Relaxed);
     let launch = AppSettings::load_for_launch();
     let settings_error = launch

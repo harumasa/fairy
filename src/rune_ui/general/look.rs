@@ -66,6 +66,25 @@ pub(super) fn theme_section(ui: &Ui, p: Paint) -> Option<El> {
     Some(section(p, "theme-section", "Theme", rows))
 }
 
+/// Among General's application rows.
+pub(super) fn discord_row(ui: &Ui, p: Paint) -> Option<CardRow> {
+    let row = || {
+        controls::icon_toggle_row(
+            p,
+            "discord-activity",
+            &icons::GAMEPAD,
+            "Show on Discord",
+            "Your profile says Fairy is open and shows her theme, never what you say",
+            ui.settings.discord_activity,
+            |ui: &mut Ui| {
+                let on = !ui.settings.discord_activity;
+                ui.update(|settings| settings.discord_activity = on);
+            },
+        )
+    };
+    LOOK.then(|| row().into())
+}
+
 fn themes(ui: &Ui, p: Paint) -> El {
     let accent = ui.settings.accent;
     row()

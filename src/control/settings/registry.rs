@@ -155,6 +155,11 @@ pub(super) const KEYS: &[Key] = &[
         Kind::Choice(&["theme", "blue", "violet", "pink", "orange", "green", "teal"]),
         "The color of what is on; theme uses the theme's own",
     ),
+    key(
+        "discord_activity",
+        Kind::Bool,
+        "Show Fairy on your Discord profile while she is open",
+    ),
     optional(
         "microphone",
         Kind::Text,

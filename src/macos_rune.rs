@@ -251,10 +251,34 @@ pub(crate) fn quit() {
 /// leaves the policy as it was changes nothing for the window server and must
 /// not reorder a shown HUD.
 pub(crate) fn set_dock_icon_visible(visible: bool) {
-    if crate::app_settings::set_dock_icon_visible(visible) {
+    if set_activation_policy(visible) {
         crate::rune_hud::activation_policy_changed();
         wake_pump();
     }
+}
+
+/// Shows or hides the Dock icon, and returns whether the activation policy
+/// actually changed. A call that leaves the policy as it was, or cannot
+/// change it, returns false: the window server has nothing new to apply.
+fn set_activation_policy(visible: bool) -> bool {
+    let Some(mtm) = MainThreadMarker::new() else {
+        tracing::warn!("Dock icon visibility must be changed on the main thread");
+        return false;
+    };
+    let application = NSApplication::sharedApplication(mtm);
+    let policy = if visible {
+        NSApplicationActivationPolicy::Regular
+    } else {
+        NSApplicationActivationPolicy::Accessory
+    };
+    if application.activationPolicy() == policy {
+        return false;
+    }
+    if !application.setActivationPolicy(policy) {
+        tracing::warn!(visible, "could not change Dock icon visibility");
+        return false;
+    }
+    true
 }
 
 /// The window closed (hidden): the Dock follows the saved preference again.

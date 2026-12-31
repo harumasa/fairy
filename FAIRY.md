@@ -8,6 +8,7 @@ her. She does everything Hex does, and carries out a dictation that is a command
 | Voice commands: apps, websites, searches, projects, notes | `src/fairy/`, `src/rune_ui/commands.rs`, the hooks in `src/parakeet.rs` (Mac) and `src/{linux,windows}/dictation/output.rs` |
 | Opening and closing apps on each system | `src/fairy/hands/`, `close_windows` in `src/linux/context.rs` |
 | The line under the pill that says what was done | `show_done` in `src/rune_ui/live_text.rs` |
+| Shows on Discord that she is open: on by default, off with Show on Discord on the General page | `src/fairy/discord.rs`, `discord_row` in `src/rune_ui/general/look.rs`, pictures from `docs/fairy/discord.py` |
 | Her name in place of Hex's in every text | `src/fairy/name.rs`, used by `src/desktop/i18n.rs` |
 | Eight themes, light and dark, and accent colors, on the General page | `src/fairy/theme.rs`, `src/rune_ui/general/look.rs`, `palette` in `src/rune_hud/dot_scope/scope.rs` |
 | The four "Keys" on her screen: Fairy, Jinni, Youkai and Ghost | `FACES` in `src/rune_ui/controls/eridu.rs`, `assets/fairy/keys.py` |
@@ -89,7 +90,7 @@ The typeface is Gabarito, under the SIL Open Font License in
 `assets/fairy/` are cut from official Zenless Zone Zero art, and so is Youkai's eye.
 The game shows Jinni and Ghost only as people, so their eyes are drawn in
 `assets/fairy/keys.py`: Jinni's from the star, gem and keyhole she wears, Ghost's from
-the "Old Capital" teaser.
+her official picture: her winged mark, its slit, her halo and her screens' plum.
 
 The sounds in `scripts/sounds/zenless/` and those cut from them are recordings of the
 game, uploaded by players (addresses in `scripts/sounds/fairy.py`). HoYoverse owns them, as

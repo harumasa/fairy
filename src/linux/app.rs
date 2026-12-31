@@ -468,6 +468,7 @@ pub(crate) fn run(
         .name("fairy-background-portal".into())
         .spawn(crate::linux::login_item::announce_background);
     crate::labs::log_launch();
+    crate::fairy::discord::start();
     // Once, at startup: a Wayland session without wl-copy can record but
     // never copy or paste, one where only a missing wtype could paste leaves
     // Ctrl+V to the person, and Settings and `hex status` repeat this warning.

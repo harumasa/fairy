@@ -1072,6 +1072,7 @@ pub(super) fn application(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow
             .into(),
         );
     }
+    rows.extend(look::discord_row(ui, p));
     let sounds = if settings.sound_effects {
         format!(
             "{} · {:.0}%",

@@ -9,7 +9,7 @@ use color_eyre::eyre::{Result, eyre};
 #[cfg(target_os = "macos")]
 use objc2::MainThreadMarker;
 #[cfg(target_os = "macos")]
-use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+use objc2_app_kit::NSApplication;
 use serde::{Deserialize, Serialize};
 
 use crate::dictation::vocabulary::{VocabularyEntry, serialize_saved};
@@ -310,6 +310,8 @@ pub struct AppSettings {
     /// Fairy's colors.
     pub theme: crate::fairy::Theme,
     pub accent: crate::fairy::Accent,
+    /// Fairy on the user's Discord profile while she is open.
+    pub discord_activity: bool,
     pub microphone: Option<String>,
     /// System default records from the built-in microphone, else another
     /// real input, rather than a Bluetooth default.
@@ -524,6 +526,7 @@ impl Default for AppSettings {
             sound_theme: crate::feedback::SoundSet::default(),
             theme: crate::fairy::Theme::default(),
             accent: crate::fairy::Accent::default(),
+            discord_activity: true,
             microphone: None,
             avoid_bluetooth_microphone: true,
             recording_audio_behavior: RecordingAudioBehavior::DoNothing,
@@ -891,6 +894,7 @@ impl AppSettings {
         crate::feedback::set_volume(self.sound_effect_volume.clamp(0.0, 1.0));
         crate::feedback::set_sound_set(self.sound_theme);
         crate::fairy::wear(self.theme, self.accent);
+        crate::fairy::discord::show(self.discord_activity.then_some(self.theme));
         crate::desktop::i18n::apply(self.ui_language.as_deref());
         INDICATOR_POSITION.store(self.indicator_position as u8, Ordering::Relaxed);
         #[cfg(not(target_os = "macos"))]
@@ -1499,31 +1503,6 @@ pub fn shortcuts_suspended() -> bool {
 /// that window behind other applications.
 pub fn dock_icon_visible(show_dock_icon: bool, status_item_available: bool) -> bool {
     show_dock_icon || !status_item_available
-}
-
-/// Shows or hides the Dock icon, and returns whether the activation policy
-/// actually changed. A call that leaves the policy as it was, or cannot
-/// change it, returns false: the window server has nothing new to apply.
-#[cfg(target_os = "macos")]
-pub fn set_dock_icon_visible(visible: bool) -> bool {
-    let Some(mtm) = MainThreadMarker::new() else {
-        tracing::warn!("Dock icon visibility must be changed on the main thread");
-        return false;
-    };
-    let application = NSApplication::sharedApplication(mtm);
-    let policy = if visible {
-        NSApplicationActivationPolicy::Regular
-    } else {
-        NSApplicationActivationPolicy::Accessory
-    };
-    if application.activationPolicy() == policy {
-        return false;
-    }
-    if !application.setActivationPolicy(policy) {
-        tracing::warn!(visible, "could not change Dock icon visibility");
-        return false;
-    }
-    true
 }
 
 #[cfg(target_os = "macos")]

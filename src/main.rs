@@ -457,6 +457,7 @@ fn main() -> Result<()> {
 fn open_app(event_path: PathBuf, device: Option<String>, hidden: bool) -> Result<()> {
     let _instance = desktop::instance::acquire("listener")?;
     labs::log_launch();
+    fairy::discord::start();
     audio::hex_microphone::host_service();
     macos_rune::run(
         &SHUTDOWN,

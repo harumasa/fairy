@@ -84,6 +84,7 @@ const GROUPS: &[(&str, &[&str])] = &[
             "launch-at-login",
             "enable-on-launch",
             "dock-icon",
+            "discord-activity",
             "interface-language",
             "update-channel",
             "terminal-paste",

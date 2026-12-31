@@ -1,6 +1,6 @@
-//! "Using Fairy" on the user's Discord profile while she is open. It talks to
-//! the Discord app on this computer, over its local socket, and says only that
-//! she is open, since when, and in which theme.
+//! "Using Fairy", or the Key of her theme, on the user's Discord profile while
+//! she is open. It talks to the Discord app on this computer, over its local
+//! socket, and says only that she is open, since when, and in which theme.
 
 use std::io::{self, Read, Write};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
@@ -14,6 +14,7 @@ use super::Theme;
 const APPLICATION: &str = "1588065385616249016";
 /// How long a line stays, and how soon she notices that Discord was opened.
 const TURN: Duration = Duration::from_secs(30);
+const SITE: &str = "https://fairy-ai.pages.dev";
 /// What she can do, in turn. Never what the user is doing.
 const LINES: [&str; 6] = [
     "Talking instead of typing",
@@ -21,7 +22,7 @@ const LINES: [&str; 6] = [
     "Speech to text, fully offline",
     "Searches the web when asked nicely",
     "Takes notes without a keyboard",
-    "At your service, Master",
+    "Listens only while you hold the key",
 ];
 
 const HELLO: u32 = 0;
@@ -150,15 +151,29 @@ fn greet(discord: &mut (impl Read + Write)) -> io::Result<()> {
 /// The line follows the clock, so a new theme doesn't skip one.
 fn activity(theme: Theme, since: u64, now: u64) -> Value {
     let turn = now.saturating_sub(since) / TURN.as_secs();
+    // The city's themes keep Fairy herself, as her screen does.
+    let who = match theme {
+        Theme::Jinni | Theme::Youkai | Theme::Ghost => theme,
+        _ => Theme::Fairy,
+    };
+    let picture = json!(theme);
+    let picture = picture.as_str().unwrap_or("fairy");
     json!({
-        "name": "Using Fairy",
+        "name": format!("Using {}", who.name()),
         "details": LINES[turn as usize % LINES.len()],
+        // Discord hides the buttons from the user, so the lines are links too.
+        "details_url": SITE,
+        "state_url": super::HOME,
         "state": "Voice typing and commands",
         "timestamps": { "start": since },
-        // The theme's name is its picture's: docs/fairy/discord.py.
-        "assets": { "large_image": theme, "large_text": format!("{} theme", theme.name()) },
+        // Drawn by docs/fairy/discord.py. Discord plays a picture only from the web.
+        "assets": {
+            "large_image": format!("{SITE}/discord/{picture}.gif"),
+            "large_text": format!("{} theme", theme.name()),
+            "large_url": SITE,
+        },
         "buttons": [
-            { "label": "Get Fairy", "url": "https://fairy-ai.pages.dev" },
+            { "label": "Get Fairy", "url": SITE },
             { "label": "Star on GitHub", "url": super::HOME },
         ],
     })
@@ -220,9 +235,11 @@ mod tests {
         assert_eq!(line(130), LINES[1]);
         assert_eq!(line(100 + 30 * LINES.len() as u64), LINES[0]);
         assert_eq!(line(0), LINES[0]);
+        assert_eq!(activity(Theme::Ghost, 0, 0)["name"], "Using Ghost");
         for theme in Theme::ALL {
-            let picture = json!(theme);
-            let file = format!("docs/fairy/discord/{}.png", picture.as_str().unwrap());
+            let shown = activity(theme, 0, 0);
+            let picture = shown["assets"]["large_image"].as_str().unwrap();
+            let file = format!("docs/fairy/discord/{}", picture.rsplit('/').next().unwrap());
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
             assert!(root.join(&file).exists(), "{file}");
         }
@@ -248,7 +265,7 @@ mod tests {
         let (kind, asked) = read();
         assert_eq!((kind, &asked["cmd"]), (FRAME, &json!("SET_ACTIVITY")));
         assert_eq!(asked["args"]["activity"], shown);
-        assert_eq!(shown["assets"]["large_image"], "sixth_street");
+        assert_eq!(shown["name"], "Using Fairy");
         assert_eq!(read(), (PONG, json!({ "n": 1 })));
 
         send(&mut discord, FRAME, &json!({ "evt": "ERROR" })).unwrap();

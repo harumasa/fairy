@@ -122,7 +122,7 @@ release.
 
 ## <img src="docs/fairy/icon-ask.svg" width="30" height="30" align="top" alt=""> Questions
 
-**Why does my Discord say "Using Fairy"?** While she is open, Fairy tells the Discord app on your
+**Why does my Discord say "Using Fairy", or Jinni, Youkai or Ghost?** While she is open, Fairy tells the Discord app on your
 computer so, along with her theme. It never includes what you say. Turn it off with **Show on
 Discord** on the General page.
 
